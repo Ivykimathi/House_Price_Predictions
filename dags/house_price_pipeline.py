@@ -1,4 +1,5 @@
 """Airflow DAG: validate data -> train models over a hyperparameter grid (MLflow) -> select & register best model."""
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -6,8 +7,9 @@ from airflow import DAG
 from airflow.operators.bash import BashOperator
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
-# ML code runs in its own venv so MLflow/scikit-learn don't conflict with Airflow's pinned deps
-PYTHON = PROJECT_DIR / ".venv" / "bin" / "python"
+# ML code runs in its own venv so MLflow/scikit-learn don't conflict with Airflow's pinned deps.
+# Override with ML_PYTHON (e.g. in Google Colab, where the ML stack is in the main Python).
+PYTHON = os.getenv("ML_PYTHON", str(PROJECT_DIR / ".venv" / "bin" / "python"))
 ENV = {
     "MLFLOW_TRACKING_URI": "http://127.0.0.1:5000",
     "MLFLOW_EXPERIMENT": "house-price-prediction",

@@ -6,3 +6,4 @@ numpy==2.5.5
 fastapi==0.168.1
 uvicorn==0.57.0
 pydantic==2.14.4
+nbformat  # only for tools/build_notebook.py

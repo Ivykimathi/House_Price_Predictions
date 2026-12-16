@@ -22,6 +22,8 @@ src/select_best.py             Queries MLflow runs, picks lowest RMSE, registers
 app/main.py                    FastAPI app serving the champion model (POST /predict)
 requirements.txt               ML / serving dependencies
 requirements-airflow.txt       Airflow dependency (installed separately, see below)
+colab/house_price_mlops_colab.ipynb   Self-contained Google Colab version of the whole pipeline
+tools/build_notebook.py        Regenerates the Colab notebook from the source files
 env.sh, start_*.sh             Helper scripts to run each service
 ```
 
@@ -49,6 +51,11 @@ Each run logs its hyperparameters, metrics (**RMSE**, MAE, R² on a 20% hold-out
 | gbr_n100_d3_lr0.05 | 0.5805 | 0.4054 | 0.7428 |
 
 The best run is registered in the MLflow Model Registry as **`house-price-model`** with the alias **`champion`**.
+
+## Run in Google Colab
+Upload `colab/house_price_mlops_colab.ipynb` to [Colab](https://colab.research.google.com) (File → Upload notebook) and choose **Runtime → Run all**. It installs everything (about 3–5 minutes), runs the Airflow DAG, serves the model with FastAPI and sends a prediction. It also prints links that open the MLflow, Airflow and Swagger UIs in your browser.
+
+The notebook is generated from the source files with `python tools/build_notebook.py`. Re-run that after you change the code.
 
 ## Setup (Linux / macOS, Python 3.12)
 Airflow pins many dependencies that conflict with MLflow, so the project uses two virtual environments. The DAG runs the training scripts with `.venv/bin/python`.
