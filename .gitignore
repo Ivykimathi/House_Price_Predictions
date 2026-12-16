@@ -1,0 +1,9 @@
+.venv/
+airflow-venv/
+airflow_home/
+mlruns/
+mlartifacts/
+mlflow.db
+logs_*.txt
+__pycache__/
+*.pyc
