@@ -1,0 +1,229 @@
+"""FastAPI application for the house price prediction system."""
+
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import mlflow
+import mlflow.sklearn
+import pandas as pd
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+
+# --------------------------------------------------
+# Configuration
+# --------------------------------------------------
+
+TRACKING_URI = os.getenv(
+    "MLFLOW_TRACKING_URI",
+    "http://127.0.0.1:5000"
+)
+
+MODEL_URI = os.getenv(
+    "MODEL_URI",
+    "models:/house-price-model@champion"
+)
+
+APP_DIR = Path(__file__).resolve().parent
+UI_FILE = APP_DIR / "static" / "index.html"
+
+state = {}
+
+
+# --------------------------------------------------
+# Load the champion model when the API starts
+# --------------------------------------------------
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    mlflow.set_tracking_uri(TRACKING_URI)
+
+    # Load the currently promoted champion model
+    state["model"] = mlflow.sklearn.load_model(MODEL_URI)
+
+    # Retrieve model information from MLflow
+    client = mlflow.MlflowClient()
+
+    model_version = client.get_model_version_by_alias(
+        "house-price-model",
+        "champion"
+    )
+
+    state["version"] = model_version.version
+    state["run_id"] = model_version.run_id
+
+    print(
+        f"Loaded house-price-model version "
+        f"{state['version']} successfully."
+    )
+
+    yield
+
+    # Clear application state when shutting down
+    state.clear()
+
+
+# --------------------------------------------------
+# FastAPI application
+# --------------------------------------------------
+
+app = FastAPI(
+    title="House Price Prediction API",
+    description=(
+        "Predicts neighbourhood median house values using "
+        "the champion model registered in MLflow."
+    ),
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+
+# --------------------------------------------------
+# Input validation
+# --------------------------------------------------
+
+class HouseFeatures(BaseModel):
+
+    MedInc: float = Field(
+        ...,
+        description="Median income in tens of thousands of USD"
+    )
+
+    HouseAge: float = Field(
+        ...,
+        description="Median house age in years"
+    )
+
+    AveRooms: float = Field(
+        ...,
+        description="Average number of rooms per household"
+    )
+
+    AveBedrms: float = Field(
+        ...,
+        description="Average number of bedrooms per household"
+    )
+
+    Population: float = Field(
+        ...,
+        description="Neighbourhood population"
+    )
+
+    AveOccup: float = Field(
+        ...,
+        description="Average household occupancy"
+    )
+
+    Latitude: float = Field(
+        ...,
+        description="Neighbourhood latitude"
+    )
+
+    Longitude: float = Field(
+        ...,
+        description="Neighbourhood longitude"
+    )
+
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "MedInc": 6.25,
+                "HouseAge": 18.0,
+                "AveRooms": 6.1,
+                "AveBedrms": 1.05,
+                "Population": 1450.0,
+                "AveOccup": 2.8,
+                "Latitude": 37.55,
+                "Longitude": -121.95
+            }
+        }
+    }
+
+
+# --------------------------------------------------
+# Prediction response
+# --------------------------------------------------
+
+class Prediction(BaseModel):
+
+    predicted_median_house_value: float = Field(
+        ...,
+        description="Prediction in units of $100,000"
+    )
+
+    predicted_price_usd: float
+
+    model_name: str
+
+    model_version: str
+
+    run_id: str
+
+
+# --------------------------------------------------
+# Frontend route
+# --------------------------------------------------
+
+@app.get("/", include_in_schema=False)
+def home():
+
+    if not UI_FILE.exists():
+        raise HTTPException(
+            status_code=500,
+            detail="The frontend HTML file could not be found."
+        )
+
+    return FileResponse(UI_FILE)
+
+
+# --------------------------------------------------
+# Health check
+# --------------------------------------------------
+
+@app.get("/health")
+def health():
+
+    return {
+        "status": "ok",
+        "model_loaded": "model" in state,
+        "model_version": state.get("version")
+    }
+
+
+# --------------------------------------------------
+# House price prediction endpoint
+# --------------------------------------------------
+
+@app.post("/predict", response_model=Prediction)
+def predict(features: HouseFeatures):
+
+    if "model" not in state:
+        raise HTTPException(
+            status_code=503,
+            detail="The prediction model is not loaded."
+        )
+
+    # Convert submitted features into a DataFrame
+    X = pd.DataFrame([
+        features.model_dump()
+    ])
+
+    # Generate prediction
+    value = float(
+        state["model"].predict(X)[0]
+    )
+
+    # Convert the model output into USD
+    predicted_price = value * 100_000
+
+    return Prediction(
+        predicted_median_house_value=round(value, 4),
+        predicted_price_usd=round(predicted_price, 2),
+        model_name="house-price-model",
+        model_version=str(state["version"]),
+        run_id=state["run_id"]
+    )

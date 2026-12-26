@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>House Price Estimator</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f3f6f9;
+            color: #263746;
+            line-height: 1.6;
+        }
+
+        header {
+            background: #173b57;
+            color: white;
+            padding: 25px 20px;
+        }
+
+        .header-inner {
+            max-width: 1050px;
+            margin: auto;
+        }
+
+        header h1 {
+            font-size: 25px;
+        }
+
+        header p {
+            color: #d7e4ec;
+            font-size: 14px;
+            margin-top: 3px;
+        }
+
+        main {
+            max-width: 1050px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .intro {
+            margin-bottom: 24px;
+        }
+
+        .intro h2 {
+            color: #173b57;
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .intro p {
+            color: #647482;
+            max-width: 750px;
+        }
+
+        .notice {
+            background: #fff8e8;
+            border-left: 4px solid #e2a43b;
+            padding: 15px 18px;
+            border-radius: 5px;
+            font-size: 13px;
+            color: #705626;
+            margin-bottom: 22px;
+        }
+
+        .form-card,
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            padding: 28px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+        }
+
+        .section-title {
+            color: #173b57;
+            font-size: 19px;
+            margin-bottom: 5px;
+        }
+
+        .section-description {
+            color: #74838d;
+            font-size: 13px;
+            margin-bottom: 23px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd6dd;
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: #2878a8;
+            box-shadow: 0 0 0 2px rgba(40,120,168,0.1);
+        }
+
+        .help-text {
+            display: block;
+            font-size: 12px;
+            color: #82909a;
+            margin-top: 5px;
+        }
+
+        .optional {
+            color: #2878a8;
+            font-weight: normal;
+            font-size: 12px;
+        }
+
+        .income-prefix {
+            position: relative;
+        }
+
+        .income-prefix span {
+            position: absolute;
+            left: 12px;
+            top: 11px;
+            color: #71808a;
+        }
+
+        .income-prefix input {
+            padding-left: 30px;
+        }
+
+        .help-panel {
+            background: #eef6fa;
+            border: 1px solid #d7e9f1;
+            border-radius: 7px;
+            padding: 17px;
+            margin-top: 25px;
+        }
+
+        .help-panel h4 {
+            color: #205b7a;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .help-panel p {
+            font-size: 13px;
+            color: #526d7c;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .predict-button {
+            background: #176b91;
+            color: white;
+        }
+
+        .predict-button:hover {
+            background: #125675;
+        }
+
+        .predict-button:disabled {
+            background: #91aab7;
+            cursor: not-allowed;
+        }
+
+        .reset-button {
+            background: #e9eef2;
+            color: #43545f;
+        }
+
+        .result-card {
+            display: none;
+            margin-top: 25px;
+            border-top: 4px solid #26966d;
+        }
+
+        .result-card h3 {
+            color: #173b57;
+            margin-bottom: 15px;
+        }
+
+        .result-label {
+            color: #73828c;
+            font-size: 14px;
+        }
+
+        .result-price {
+            color: #21845f;
+            font-size: 36px;
+            font-weight: bold;
+            margin: 5px 0 18px;
+        }
+
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            border-top: 1px solid #e5eaee;
+            padding-top: 18px;
+        }
+
+        .detail-box {
+            background: #f5f7f9;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .detail-box span {
+            display: block;
+            font-size: 12px;
+            color: #788791;
+        }
+
+        .detail-box strong {
+            display: block;
+            font-size: 14px;
+            color: #344955;
+            margin-top: 4px;
+        }
+
+        .used-defaults {
+            display: none;
+            margin-top: 18px;
+            background: #fff8e8;
+            border-left: 4px solid #e2a43b;
+            padding: 12px;
+            font-size: 13px;
+            color: #705626;
+        }
+
+        .error-message {
+            display: none;
+            background: #fff0f0;
+            color: #a52b2b;
+            padding: 13px;
+            border-left: 4px solid #d9534f;
+            border-radius: 5px;
+            margin-top: 18px;
+            font-size: 14px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #82909a;
+            font-size: 12px;
+        }
+
+        @media (max-width: 650px) {
+            .form-grid,
+            .result-details {
+                grid-template-columns: 1fr;
+            }
+
+            .form-card,
+            .result-card {
+                padding: 20px;
+            }
+
+            .result-price {
+                font-size: 29px;
+            }
+
+            .button-row {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="header-inner">
+        <h1>House Price Estimator</h1>
+        <p>Get an estimated neighbourhood house value using machine learning</p>
+    </div>
+</header>
+
+<main>
+
+    <section class="intro">
+        <h2>Estimate a Neighbourhood's House Value</h2>
+
+        <p>
+            Provide some information about a neighbourhood to get an
+            estimated median house value. You do not need to fill in
+            everything if you do not know some of the details.
+        </p>
+    </section>
+
+    <div class="notice">
+        <strong>Please note:</strong>
+        This model was trained using data from California, USA. It estimates
+        the median value of homes in a neighbourhood, not the value of one
+        particular house. Results are educational estimates, not formal
+        property valuations.
+    </div>
+
+    <section class="form-card">
+
+        <h3 class="section-title">Neighbourhood Details</h3>
+
+        <p class="section-description">
+            Enter the information you know. Leave unknown fields blank;
+            the system can use typical values from its training data.
+        </p>
+
+        <form id="predictionForm">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="MedInc">
+                        Annual Household Income (USD)
+                    </label>
+
+                    <div class="income-prefix">
+                        <span>$</span>
+                        <input
+                            type="number"
+                            id="MedInc"
+                            min="1"
+                            step="any"
+                            placeholder="e.g. 62500"
+                        >
+                    </div>
+
+                    <small class="help-text">
+                        Approximate median annual income for households
+                        in the neighbourhood.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="HouseAge">
+                        Average Age of Homes (Years)
+                    </label>
+
+                    <input
+                        type="number"
+                        id="HouseAge"
+                        min="0"
+                        step="any"
+                        placeholder="e.g. 18"
+                    >
+
+                    <small class="help-text">
+                        How old are the homes in this neighbourhood, on average?
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="AveRooms">
+                        Rooms per Home
+                    </label>
+
+                    <input
+                        type="number"
+                        id="AveRooms"
+                        min="0.01"
+                        step="any"
+                        placeholder="e.g. 6"
+                    >
+
+                    <small class="help-text">
+                        Average total number of rooms in a home.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="AveBedrms">
+                        Bedrooms per Home
+                    </label>
+
+                    <input
+                        type="number"
+                        id="AveBedrms"
+                        min="0.01"
+                        step="any"
+                        placeholder="e.g. 3"
+                    >
+
+                    <small class="help-text">
+                        Average number of bedrooms in a home.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="Population">
+                        Number of People in the Area
+                    </label>
+
+                    <input
+                        type="number"
+                        id="Population"
+                        min="0"
+                        step="any"
+                        placeholder="e.g. 1450"
+                    >
+
+                    <small class="help-text">
+                        Approximate total number of people living in the area.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="AveOccup">
+                        People Living in Each Home
+                    </label>
+
+                    <input
+                        type="number"
+                        id="AveOccup"
+                        min="0.01"
+                        step="any"
+                        placeholder="e.g. 3"
+                    >
+
+                    <small class="help-text">
+                        Average number of people living in one household.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="Latitude">
+                        Location Latitude
+                    </label>
+
+                    <input
+                        type="number"
+                        id="Latitude"
+                        step="any"
+                        placeholder="e.g. 37.55"
+                    >
+
+                    <small class="help-text">
+                        A location coordinate. You can get this from a map.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="Longitude">
+                        Location Longitude
+                    </label>
+
+                    <input
+                        type="number"
+                        id="Longitude"
+                        step="any"
+                        placeholder="e.g. -121.95"
+                    >
+
+                    <small class="help-text">
+                        The other location coordinate. You can get this from a map.
+                    </small>
+                </div>
+
+            </div>
+
+            <div class="help-panel">
+                <h4>Don't know some of the information?</h4>
+
+                <p>
+                    That's okay. Leave those fields empty. When you submit,
+                    the system will use typical values calculated from the
+                    California Housing training dataset for the missing
+                    information. The result may be less accurate when
+                    information is missing.
+                </p>
+            </div>
+
+            <div class="button-row">
+
+                <button
+                    type="submit"
+                    class="predict-button"
+                    id="predictButton"
+                >
+                    Estimate House Value
+                </button>
+
+                <button
+                    type="reset"
+                    class="reset-button"
+                >
+                    Clear Form
+                </button>
+
+            </div>
+
+        </form>
+
+        <div id="errorMessage" class="error-message"></div>
+
+    </section>
+
+    <section id="resultCard" class="result-card">
+
+        <h3>Your Estimated Result</h3>
+
+        <p class="result-label">
+            Estimated Median Neighbourhood House Value
+        </p>
+
+        <div class="result-price" id="predictedPrice">
+            $0.00
+        </div>
+
+        <div class="result-details">
+
+            <div class="detail-box">
+                <span>Model Name</span>
+                <strong id="modelName">-</strong>
+            </div>
+
+            <div class="detail-box">
+                <span>Model Version</span>
+                <strong id="modelVersion">-</strong>
+            </div>
+
+            <div class="detail-box">
+                <span>Model Prediction</span>
+                <strong id="rawPrediction">-</strong>
+            </div>
+
+        </div>
+
+        <div id="usedDefaults" class="used-defaults"></div>
+
+        <p class="help-text" style="margin-top: 17px;">
+            This is an estimate generated by a machine learning model.
+            It should not be treated as a guaranteed selling price or
+            professional property valuation.
+        </p>
+
+    </section>
+
+</main>
+
+<footer>
+    House Price Prediction System | Powered by FastAPI and MLflow
+</footer>
+
+
+<script>
+
+    const form = document.getElementById("predictionForm");
+
+    const predictButton = document.getElementById("predictButton");
+
+    const resultCard = document.getElementById("resultCard");
+
+    const errorMessage = document.getElementById("errorMessage");
+
+    const usedDefaultsBox = document.getElementById("usedDefaults");
+
+
+    const fields = [
+        "MedInc",
+        "HouseAge",
+        "AveRooms",
+        "AveBedrms",
+        "Population",
+        "AveOccup",
+        "Latitude",
+        "Longitude"
+    ];
+
+
+    const fieldNames = {
+        MedInc: "Annual household income",
+        HouseAge: "Average age of homes",
+        AveRooms: "Rooms per home",
+        AveBedrms: "Bedrooms per home",
+        Population: "Neighbourhood population",
+        AveOccup: "People per home",
+        Latitude: "Latitude",
+        Longitude: "Longitude"
+    };
+
+
+    let typicalValues = {};
+
+
+    // Retrieve typical values from the backend
+    async function loadTypicalValues() {
+
+        try {
+
+            const response = await fetch("/defaults");
+
+            if (!response.ok) {
+                throw new Error("Could not retrieve typical values.");
+            }
+
+            const data = await response.json();
+
+            typicalValues = data.values;
+
+        } catch (error) {
+
+            showError(
+                "Could not load typical values. Please refresh the page."
+            );
+
+            predictButton.disabled = true;
+
+        }
+    }
+
+
+    // Format money
+    function formatMoney(value) {
+
+        return new Intl.NumberFormat("en-US", {
+            style: "currency",
+            currency: "USD",
+            maximumFractionDigits: 2
+        }).format(value);
+
+    }
+
+
+    // Display error messages
+    function showError(message) {
+
+        errorMessage.textContent = message;
+
+        errorMessage.style.display = "block";
+
+    }
+
+
+    // Handle form submission
+    form.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        errorMessage.style.display = "none";
+
+        resultCard.style.display = "none";
+
+        usedDefaultsBox.style.display = "none";
+
+
+        if (Object.keys(typicalValues).length === 0) {
+
+            showError(
+                "Typical values are not available. Please refresh the page."
+            );
+
+            return;
+
+        }
+
+
+        const inputData = {};
+
+        const missingFields = [];
+
+
+        // Collect values and fill missing fields
+        for (const field of fields) {
+
+            const input = document.getElementById(field);
+
+            const value = input.value.trim();
+
+
+            if (value === "") {
+
+                inputData[field] = Number(typicalValues[field]);
+
+                missingFields.push(fieldNames[field]);
+
+            } else {
+
+                const number = Number(value);
+
+                if (!Number.isFinite(number)) {
+
+                    showError(
+                        "Please enter a valid number for " +
+                        fieldNames[field] + "."
+                    );
+
+                    return;
+
+                }
+
+                inputData[field] = number;
+
+            }
+
+        }
+
+
+        // Confirm use of typical values
+        if (missingFields.length > 0) {
+
+            const confirmation = confirm(
+                "You left some fields empty:\n\n" +
+                missingFields.map(name => "• " + name).join("\n") +
+                "\n\nThe system will use typical values from its " +
+                "training dataset for these fields.\n\n" +
+                "Continue with the prediction?"
+            );
+
+            if (!confirmation) {
+                return;
+            }
+
+        }
+
+
+        predictButton.disabled = true;
+
+        predictButton.textContent = "Calculating...";
+
+
+        try {
+
+            const response = await fetch("/predict", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(inputData)
+
+            });
+
+
+            const data = await response.json();
+
+
+            if (!response.ok) {
+
+                const detail = data.detail;
+
+                if (Array.isArray(detail)) {
+
+                    throw new Error(
+                        detail.map(item => item.msg).join("; ")
+                    );
+
+                }
+
+                throw new Error(
+                    typeof detail === "string"
+                        ? detail
+                        : "The prediction could not be completed."
+                );
+
+            }
+
+
+            // Display the prediction
+            document.getElementById("predictedPrice").textContent =
+                formatMoney(data.predicted_price_usd);
+
+
+            document.getElementById("modelName").textContent =
+                data.model_name;
+
+
+            document.getElementById("modelVersion").textContent =
+                data.model_version;
+
+
+            document.getElementById("rawPrediction").textContent =
+                data.predicted_median_house_value.toFixed(4);
+
+
+            // Show which fields used typical values
+            if (missingFields.length > 0) {
+
+                usedDefaultsBox.textContent =
+                    "Typical training-data values were used for: " +
+                    missingFields.join(", ") + ".";
+
+                usedDefaultsBox.style.display = "block";
+
+            }
+
+
+            resultCard.style.display = "block";
+
+
+            resultCard.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+
+        } catch (error) {
+
+            showError(error.message);
+
+        } finally {
+
+            predictButton.disabled = false;
+
+            predictButton.textContent = "Estimate House Value";
+
+        }
+
+    });
+
+
+    // Clear results when the form is reset
+    form.addEventListener("reset", function() {
+
+        resultCard.style.display = "none";
+
+        errorMessage.style.display = "none";
+
+        usedDefaultsBox.style.display = "none";
+
+    });
+
+
+    // Load typical values when the page opens
+    loadTypicalValues();
+
+</script>
+
+</body>
+</html>

@@ -1,8 +1,8 @@
 {
-  "run_id": "eb169291b37a4490adbb9854f55dce85",
+  "run_id": "1b16daec55b24c998b344eff25f582c7",
   "run_name": "gbr_n300_d5_lr0.1",
   "model_name": "house-price-model",
-  "model_version": "4",
+  "model_version": "6",
   "model_uri": "models:/house-price-model@champion",
   "params": {
     "n_estimators": "300",
